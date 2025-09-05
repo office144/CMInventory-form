@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n-key="appTitle">Employee Material Checkout</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 min-h-screen flex items-center justify-center">
+
+    <div class="w-full max-w-2xl bg-white shadow-xl rounded-xl p-8 space-y-8">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold text-gray-800" data-i18n-key="formTitle">Material Checkout Form</h1>
+            <p class="mt-2 text-gray-500" data-i18n-key="formSubtitle">Record all materials and equipment taken from the shop.</p>
+        </div>
+        
+        <div class="flex justify-between items-center">
+            <h2 class="text-xl font-semibold text-gray-800" data-i18n-key="recentEntriesHeader">Recent Checkout Entries</h2>
+            <div>
+                <label for="language-select" class="block text-sm font-medium text-gray-700 mr-2" data-i18n-key="selectLanguage">Select Language:</label>
+                <select id="language-select" class="mt-1 block rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="relative rounded-md shadow-sm">
+            <input type="text" id="search-input" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border" placeholder="Search by Employee or Item name...">
+        </div>
+
+        <!-- Submission Status Message -->
+        <div id="status-message" class="hidden p-4 rounded-lg text-center font-medium transition-opacity duration-300"></div>
+
+        <form id="checkout-form" class="space-y-6">
+            <div>
+                <label for="employee-name" class="block text-sm font-medium text-gray-700" data-i18n-key="employeeNameLabel">Employee Name</label>
+                <input type="text" id="employee-name" name="employee-name" required
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+            </div>
+
+            <div>
+                <label for="form-date" class="block text-sm font-medium text-gray-700" data-i18n-key="dateLabel">Date Taken</label>
+                <input type="date" id="form-date" name="form-date" required
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+            </div>
+
+            <div id="items-container" class="space-y-4">
+                <!-- Initial item entry -->
+                <div class="item-entry p-4 border rounded-lg space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-800" data-i18n-key="itemHeader" data-item-id="1">Item #1</h3>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" data-i18n-key="itemNameLabel">Item Name or Equipment</label>
+                        <input type="text" name="item-name" required
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" data-i18n-key="quantityLabel">Quantity</label>
+                        <input type="number" name="quantity" min="1" value="1" required
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" data-i18n-key="notesLabel">Notes (Optional)</label>
+                        <textarea name="notes" rows="3"
+                                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="add-item-btn"
+                    class="w-full flex justify-center py-2 px-4 border border-indigo-600 rounded-md shadow-sm text-sm font-medium text-indigo-600 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors" data-i18n-key="addItemBtn">
+                Add Another Item
+            </button>
+
+            <button type="submit" id="submit-btn"
+                    class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" data-i18n-key="submitBtn">
+                Submit Entries
+            </button>
+        </form>
+
+        <div class="space-y-4">
+            <div class="overflow-x-auto rounded-lg shadow-md">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50" id="entries-table-header">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n-key="employeeHeader">
+                                Employee
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n-key="itemHeaderTable">
+                                Item
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n-key="quantityHeader">
+                                Quantity
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-i18n-key="dateHeader">
+                                Date
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden" id="user-id-header">
+                                User ID
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="entries-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Entries will be dynamically inserted here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <button id="export-btn"
+                    class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors" data-i18n-key="exportCsvBtn">
+                Export to CSV
+            </button>
+
+            <p class="text-xs text-center text-gray-400 mt-4" id="user-id-display"></p>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        setLogLevel('debug'); // Enable Firestore debug logs
+
+        // Global variables for Firebase setup
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // PASTE YOUR USER ID HERE TO ENABLE ADMIN VIEW
+        // Your User ID is displayed at the bottom of the page when you first load it.
+        // It looks something like: 'abc12345-d-f-ghij-klmnopqrs'
+        let adminUserId = ''; 
+
+        let app, db, auth, userId;
+        let itemCounter = 1;
+
+        const form = document.getElementById('checkout-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const addItemBtn = document.getElementById('add-item-btn');
+        const statusMessage = document.getElementById('status-message');
+        const itemsContainer = document.getElementById('items-container');
+        const entriesTableBody = document.getElementById('entries-table-body');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const languageSelect = document.getElementById('language-select');
+        const userIdHeader = document.getElementById('user-id-header');
+        const searchInput = document.getElementById('search-input');
+        const exportBtn = document.getElementById('export-btn');
+
+        // i18n Translation object
+        const translations = {
+            en: {
+                appTitle: 'Employee Material Checkout',
+                formTitle: 'Material Checkout Form',
+                formSubtitle: 'Record all materials and equipment taken from the shop.',
+                selectLanguage: 'Select Language:',
+                employeeNameLabel: 'Employee Name',
+                dateLabel: 'Date Taken',
+                itemHeader: 'Item #',
+                itemNameLabel: 'Item Name or Equipment',
+                quantityLabel: 'Quantity',
+                notesLabel: 'Notes (Optional)',
+                addItemBtn: 'Add Another Item',
+                submitBtn: 'Submit Entries',
+                recentEntriesHeader: 'Recent Checkout Entries',
+                employeeHeader: 'Employee',
+                itemHeaderTable: 'Item',
+                quantityHeader: 'Quantity',
+                dateHeader: 'Date',
+                userIdHeader: 'User ID',
+                removeItemBtn: 'Remove',
+                dbNotReady: 'Database is not ready. Please wait a moment.',
+                submitSuccess: 'Entries submitted successfully!',
+                submitFailed: 'Failed to submit entries. Please try again.',
+                noItemsAdded: 'Please add at least one item.',
+                noUser: 'Not authenticated.',
+                loading: 'Submitting...',
+                searchPlaceholder: 'Search by Employee or Item name...',
+                exportCsvBtn: 'Export to CSV'
+            },
+            es: {
+                appTitle: 'Registro de Materiales para Empleados',
+                formTitle: 'Formulario de Salida de Materiales',
+                formSubtitle: 'Registre todos los materiales y equipos retirados del taller.',
+                selectLanguage: 'Seleccionar idioma:',
+                employeeNameLabel: 'Nombre del Empleado',
+                dateLabel: 'Fecha de Retiro',
+                itemHeader: 'Artículo #',
+                itemNameLabel: 'Nombre del Artículo o Equipo',
+                quantityLabel: 'Cantidad',
+                notesLabel: 'Notas (Opcional)',
+                addItemBtn: 'Añadir Otro Artículo',
+                submitBtn: 'Enviar Registros',
+                recentEntriesHeader: 'Entradas Recientes',
+                employeeHeader: 'Empleado',
+                itemHeaderTable: 'Artículo',
+                quantityHeader: 'Cantidad',
+                dateHeader: 'Fecha',
+                userIdHeader: 'ID de Usuario',
+                removeItemBtn: 'Eliminar',
+                dbNotReady: 'La base de datos no está lista. Por favor, espere un momento.',
+                submitSuccess: '¡Registros enviados con éxito!',
+                submitFailed: 'Fallo al enviar los registros. Por favor, inténtelo de nuevo.',
+                noItemsAdded: 'Por favor, añada al menos un artículo.',
+                noUser: 'No autenticado.',
+                loading: 'Enviando...',
+                searchPlaceholder: 'Buscar por Empleado o nombre de Artículo...',
+                exportCsvBtn: 'Exportar a CSV'
+            }
+        };
+
+        // Function to set the language of the UI
+        function setLanguage(lang) {
+            document.querySelectorAll('[data-i18n-key]').forEach(element => {
+                const key = element.getAttribute('data-i18n-key');
+                if (key === 'itemHeader' && element.hasAttribute('data-item-id')) {
+                    const itemId = element.getAttribute('data-item-id');
+                    element.textContent = `${translations[lang][key]} ${itemId}`;
+                } else {
+                    element.textContent = translations[lang][key] || element.textContent;
+                }
+            });
+
+            // Update placeholder and headers
+            document.getElementById('employee-name').placeholder = lang === 'es' ? 'Ej: Juan Pérez' : 'Ex: John Doe';
+            userIdHeader.textContent = translations[lang]['userIdHeader'];
+            searchInput.placeholder = translations[lang]['searchPlaceholder'];
+        }
+
+        async function initializeAndAuthenticate() {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                    throw new Error("Firebase config is not available. Please provide a valid configuration.");
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        userIdDisplay.textContent = `User ID: ${userId}`;
+                        setupRealtimeListener();
+                    } else {
+                        console.log("No user is signed in.");
+                        userId = null;
+                        userIdDisplay.textContent = translations[languageSelect.value]['noUser'];
+                    }
+                });
+
+            } catch (error) {
+                showStatusMessage(translations[languageSelect.value]['submitFailed'], 'error');
+                console.error("Initialization failed: ", error);
+            }
+        }
+
+        function showStatusMessage(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.classList.remove('hidden');
+            if (type === 'success') {
+                statusMessage.classList.remove('bg-red-200', 'text-red-800');
+                statusMessage.classList.add('bg-green-200', 'text-green-800');
+            } else if (type === 'error') {
+                statusMessage.classList.remove('bg-green-200', 'text-red-800');
+                statusMessage.classList.add('bg-red-200', 'text-red-800');
+            }
+            setTimeout(() => {
+                statusMessage.classList.add('hidden');
+            }, 5000);
+        }
+
+        function createItemEntry() {
+            itemCounter++;
+            const itemEntry = document.createElement('div');
+            itemEntry.className = 'item-entry p-4 border rounded-lg space-y-4';
+            itemEntry.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-gray-800" data-i18n-key="itemHeader" data-item-id="${itemCounter}">Item #${itemCounter}</h3>
+                    <button type="button" class="remove-item-btn text-red-500 hover:text-red-700 font-semibold text-sm" data-i18n-key="removeItemBtn">Remove</button>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700" data-i18n-key="itemNameLabel">Item Name or Equipment</label>
+                    <input type="text" name="item-name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700" data-i18n-key="quantityLabel">Quantity</label>
+                    <input type="number" name="quantity" min="1" value="1" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700" data-i18n-key="notesLabel">Notes (Optional)</label>
+                    <textarea name="notes" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border"></textarea>
+                </div>
+            `;
+            itemsContainer.appendChild(itemEntry);
+
+            // Update the text of the newly added item entry
+            setLanguage(languageSelect.value);
+
+            // Add listener to the new remove button
+            itemEntry.querySelector('.remove-item-btn').addEventListener('click', () => {
+                itemEntry.remove();
+            });
+        }
+
+        addItemBtn.addEventListener('click', createItemEntry);
+
+        languageSelect.addEventListener('change', (e) => {
+            setLanguage(e.target.value);
+            // Re-render user ID message in new language
+            if (!userId) {
+                userIdDisplay.textContent = translations[languageSelect.value]['noUser'];
+            }
+            if (userId && userId === adminUserId) {
+                userIdHeader.classList.remove('hidden');
+            } else {
+                userIdHeader.classList.add('hidden');
+            }
+        });
+        
+        // Add listener for search input
+        searchInput.addEventListener('input', () => {
+            filterTable();
+        });
+
+        // Add listener for export button
+        exportBtn.addEventListener('click', exportToCsv);
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!db || !userId) {
+                showStatusMessage(translations[languageSelect.value]['dbNotReady'], 'error');
+                return;
+            }
+
+            const employeeName = form['employee-name'].value;
+            const formDate = form['form-date'].value;
+            const itemEntries = document.querySelectorAll('.item-entry');
+            let itemsToSubmit = [];
+
+            itemEntries.forEach(entry => {
+                const itemName = entry.querySelector('input[name="item-name"]').value;
+                const quantity = parseInt(entry.querySelector('input[name="quantity"]').value, 10);
+                const notes = entry.querySelector('textarea[name="notes"]').value;
+
+                if (itemName && quantity) {
+                    itemsToSubmit.push({
+                        employeeName,
+                        itemName,
+                        quantity,
+                        dateTaken: formDate,
+                        notes,
+                        userId: userId,
+                        timestamp: serverTimestamp()
+                    });
+                }
+            });
+
+            if (itemsToSubmit.length === 0) {
+                showStatusMessage(translations[languageSelect.value]['noItemsAdded'], 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = translations[languageSelect.value]['loading'];
+
+            try {
+                const publicCollectionPath = `artifacts/${appId}/public/data/material_checkouts`;
+                const batch = itemsToSubmit.map(item => addDoc(collection(db, publicCollectionPath), item));
+                await Promise.all(batch);
+
+                form.reset();
+                itemsContainer.innerHTML = '';
+                itemCounter = 0;
+                createItemEntry();
+                showStatusMessage(translations[languageSelect.value]['submitSuccess'], 'success');
+            } catch (error) {
+                console.error("Error adding documents: ", error);
+                showStatusMessage(translations[languageSelect.value]['submitFailed'], 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = translations[languageSelect.value]['submitBtn'];
+            }
+        });
+
+        function filterTable() {
+            const filterText = searchInput.value.toLowerCase();
+            const rows = entriesTableBody.querySelectorAll('tr');
+
+            rows.forEach(row => {
+                const employeeName = row.cells[0].textContent.toLowerCase();
+                const itemName = row.cells[1].textContent.toLowerCase();
+                
+                if (employeeName.includes(filterText) || itemName.includes(filterText)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        function exportToCsv() {
+            const headers = Array.from(document.querySelectorAll('#entries-table-header th')).map(header => {
+                const text = header.textContent.trim();
+                return `"${text}"`;
+            }).join(',');
+
+            const rows = Array.from(entriesTableBody.querySelectorAll('tr')).filter(row => row.style.display !== 'none');
+            const csvRows = rows.map(row => {
+                return Array.from(row.cells).map(cell => {
+                    return `"${cell.textContent.trim()}"`;
+                }).join(',');
+            }).join('\n');
+
+            const csvString = `${headers}\n${csvRows}`;
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'checkout_data.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function setupRealtimeListener() {
+            if (!db) {
+                console.error("Firestore database instance not available.");
+                return;
+            }
+
+            // Check if the current user is the admin and show the User ID header if they are.
+            if (userId === adminUserId) {
+                userIdHeader.classList.remove('hidden');
+            } else {
+                userIdHeader.classList.add('hidden');
+            }
+
+            const publicCollectionPath = `artifacts/${appId}/public/data/material_checkouts`;
+            const entriesRef = collection(db, publicCollectionPath);
+            const q = query(entriesRef);
+            
+            onSnapshot(q, (snapshot) => {
+                entriesTableBody.innerHTML = '';
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const row = document.createElement('tr');
+                    row.className = 'bg-white hover:bg-gray-50';
+                    let rowHtml = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${data.employeeName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${data.itemName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${data.quantity}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${data.dateTaken}</td>
+                    `;
+                    // Conditionally add the User ID column for the admin view
+                    if (userId === adminUserId) {
+                        rowHtml += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${data.userId}</td>`;
+                    }
+                    row.innerHTML = rowHtml;
+                    entriesTableBody.appendChild(row);
+                });
+                filterTable(); // Apply the filter after data is loaded
+            }, (error) => {
+                console.error("Error listening for real-time updates: ", error);
+                showStatusMessage(translations[languageSelect.value]['submitFailed'], 'error');
+            });
+        }
+
+        window.onload = () => {
+            initializeAndAuthenticate();
+            createItemEntry();
+            setLanguage('en'); // Set default language to English
+        };
+    </script>
+
+</body>
+</html>
